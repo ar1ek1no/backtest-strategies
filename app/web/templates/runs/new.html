@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Бэктест — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Запуск бэктеста</h1>
+    </div>
+</div>
+
+{% if not options %}
+<div class="card">
+    <p class="empty">В справочнике нет ни одной стратегии.
+        <a href="{{ url_for('catalog.strategies') }}">Добавь стратегию</a>, иначе запускать нечего.</p>
+</div>
+{% else %}
+
+<div class="split">
+    <section class="card">
+        <h2>1. Стратегия</h2>
+        <form class="form" method="get" action="{{ url_for('runs.new') }}">
+            <label class="field">
+                <span class="field__label">Стратегия из справочника</span>
+                <select class="input" name="strategy_id" onchange="this.form.submit()">
+                    {% for strategy_id, name, strategy_type in options %}
+                    <option value="{{ strategy_id }}"
+                            {{ 'selected' if selected and strategy_id == selected[0] }}>
+                        {{ name }} ({{ strategy_type }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn btn--ghost btn--sm" type="submit">Обновить параметры</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>2. Прогон</h2>
+        <form class="form" method="post" action="{{ url_for('runs.new') }}">
+            <input type="hidden" name="strategy_id" value="{{ selected[0] }}">
+
+            <label class="field">
+                <span class="field__label">Актив</span>
+                <select class="input" name="ticker" required>
+                    {% for ticker in tickers %}
+                    <option value="{{ ticker }}">{{ ticker }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <fieldset class="params">
+                <legend>Параметры стратегии «{{ selected[1] }}»</legend>
+                <div class="params__grid">
+                    {% for name, value in params.items() %}
+                    <label class="field">
+                        <span class="field__label">{{ name }}</span>
+                        <input class="input" type="number" name="param_{{ name }}"
+                               value="{{ value if value is not none else '' }}" min="1" required>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="grid-2">
+                <label class="field">
+                    <span class="field__label">Стартовый капитал</span>
+                    <input class="input" type="number" name="cash" value="10000" min="100" step="100" required>
+                </label>
+                <label class="field">
+                    <span class="field__label">Размер позиции</span>
+                    <input class="input" type="number" name="quantity" value="1" min="1" step="1" required>
+                </label>
+            </div>
+
+            <button class="btn btn--primary" type="submit">Запустить бэктест</button>
+        </form>
+    </section>
+</div>
+
+{% if not tickers %}
+<div class="card">
+    <p class="empty">Нет активов с котировками. <a href="{{ url_for('data.index') }}">Загрузи данные</a>.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

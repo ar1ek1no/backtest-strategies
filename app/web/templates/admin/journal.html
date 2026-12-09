@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Журнал — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Журнал действий</h1>
+    </div>
+    <a class="btn btn--ghost" href="{{ url_for('admin.users') }}">← Пользователи</a>
+</div>
+
+<div class="card">
+    <form class="toolbar" method="get" action="{{ url_for('admin.journal') }}">
+        <label class="field field--inline">
+            <span class="field__label">Пользователь</span>
+            <select class="input" name="login">
+                <option value="">Все</option>
+                {% for login_name in logins %}
+                <option value="{{ login_name }}" {{ 'selected' if login_name == current_login }}>{{ login_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="field field--inline">
+            <span class="field__label">Действие</span>
+            <select class="input" name="action">
+                <option value="">Все</option>
+                {% for action_name in actions %}
+                <option value="{{ action_name }}" {{ 'selected' if action_name == current_action }}>{{ action_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="field field--inline field--narrow">
+            <span class="field__label">Записей</span>
+            <input class="input" type="number" name="limit" value="{{ limit }}" min="20" max="1000" step="20">
+        </label>
+        <button class="btn btn--primary" type="submit">Применить</button>
+        <a class="btn btn--ghost" href="{{ url_for('admin.journal') }}">Сбросить</a>
+    </form>
+
+    {% if rows %}
+    <div class="table-wrap">
+        <table class="table table--journal">
+            <caption class="visually-hidden">Записи журнала действий</caption>
+            <thead>
+                <tr>
+                    <th scope="col">№</th>
+                    <th scope="col">Время</th>
+                    <th scope="col">Пользователь</th>
+                    <th scope="col">Действие</th>
+                    <th scope="col">Объект</th>
+                    <th scope="col" class="num">ID</th>
+                    <th scope="col">Описание</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log_id, logged_at, login_name, action_type, entity_type, entity_id, description in rows %}
+                <tr>
+                    <th scope="row" class="num">{{ log_id }}</th>
+                    <td class="nowrap">{{ logged_at|when('%d.%m.%Y %H:%M:%S') }}</td>
+                    <td>{{ login_name or '—' }}</td>
+                    <td><span class="badge badge--action">{{ action_type }}</span></td>
+                    <td>{{ entity_type or '—' }}</td>
+                    <td class="num">{{ entity_id if entity_id is not none else '—' }}</td>
+                    <td class="muted small">{{ description or '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Записей по этим фильтрам нет.</p>
+    {% endif %}
+</div>
+{% endblock %}

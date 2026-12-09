@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Стратегии — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Стратегии</h1>
+</div>
+
+<div class="card">
+    {% if rows %}
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="visually-hidden">Стратегии проекта</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Название</th>
+                    <th scope="col">Тип</th>
+                    <th scope="col">Автор</th>
+                    <th scope="col" class="num">Параметров</th>
+                    <th scope="col"><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for strategy_id, name, strategy_type, description, author, params_count in rows %}
+                <tr data-href="{{ url_for('catalog.strategies', edit=strategy_id) }}">
+                    <th scope="row">
+                        <a href="{{ url_for('catalog.strategies', edit=strategy_id) }}">{{ name }}</a>
+                        {% if description %}<div class="muted small">{{ description }}</div>{% endif %}
+                    </th>
+                    <td><span class="badge">{{ strategy_type }}</span></td>
+                    <td>{{ author or '—' }}</td>
+                    <td class="num">{{ params_count }}</td>
+                    <td class="num">
+                        <form method="post" action="{{ url_for('catalog.strategy_delete', strategy_id=strategy_id) }}"
+                              onsubmit="return confirm('Удалить стратегию «{{ name }}»?');">
+                            <button class="btn btn--sm btn--danger row-delete" type="submit">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr class="is-new">
+                    <td colspan="5"><a href="{{ url_for('catalog.strategies', new=1) }}">+ New</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Записей нет. <a href="{{ url_for('catalog.strategies', new=1) }}">Добавить стратегию</a>.</p>
+    {% endif %}
+</div>
+
+<dialog id="strategy-panel" class="panel" data-autoopen="{{ '1' if panel_open else '0' }}"{{ ' open' if panel_open else '' }}>
+    <div class="panel__head">
+        <h2 class="panel__title">{{ edit.name if panel_mode == 'edit' else 'Новая стратегия' }}</h2>
+        <button class="panel__close" type="button" data-close aria-label="Закрыть">×</button>
+    </div>
+
+    <form class="panel__body form" method="post"
+          action="{{ url_for('catalog.strategy_update', strategy_id=edit.id) if panel_mode == 'edit' else url_for('catalog.strategy_add') }}">
+        {% include "partials/flashes.html" %}
+
+        <label class="field">
+            <span class="field__label">Название</span>
+            <input class="input" type="text" name="name" required maxlength="100"
+                   value="{{ edit.name if panel_mode == 'edit' else '' }}" placeholder="SMA Crossover" autofocus>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Тип</span>
+            <select class="input" name="type" required>
+                {% for strategy_type in types %}
+                <option value="{{ strategy_type }}"
+                        {{ 'selected' if panel_mode == 'edit' and edit.type == strategy_type }}>{{ strategy_type }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Описание</span>
+            <input class="input" type="text" name="description" maxlength="255"
+                   value="{{ edit.description if panel_mode == 'edit' else '' }}">
+        </label>
+
+        <label class="field">
+            <span class="field__label">Параметры, по одному в строке</span>
+            <textarea class="input textarea" name="parameters" rows="5"
+                      placeholder="fast_window=12&#10;slow_window=30">{{ parameters_text }}</textarea>
+        </label>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit">Сохранить</button>
+            <button class="btn btn--ghost" type="button" data-close>Отмена</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}

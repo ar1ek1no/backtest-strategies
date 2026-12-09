@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Активы — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Активы</h1>
+</div>
+
+<div class="card">
+    {% if rows %}
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="visually-hidden">Активы проекта</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Тикер</th>
+                    <th scope="col">Название</th>
+                    <th scope="col">Тип</th>
+                    <th scope="col">Валюта</th>
+                    <th scope="col"><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for asset_id, ticker, name, asset_type, currency in rows %}
+                <tr data-href="{{ url_for('catalog.assets', edit=asset_id) }}">
+                    <th scope="row">
+                        <a href="{{ url_for('catalog.assets', edit=asset_id) }}"><span class="badge">{{ ticker }}</span></a>
+                    </th>
+                    <td>{{ name }}</td>
+                    <td>{{ asset_type }}</td>
+                    <td>{{ currency }}</td>
+                    <td class="num">
+                        <form method="post" action="{{ url_for('catalog.asset_delete', asset_id=asset_id) }}"
+                              onsubmit="return confirm('Удалить актив {{ ticker }}?');">
+                            <button class="btn btn--sm btn--danger row-delete" type="submit">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr class="is-new">
+                    <td colspan="5"><a href="{{ url_for('catalog.assets', new=1) }}">+ New</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">Записей нет. <a href="{{ url_for('catalog.assets', new=1) }}">Добавить актив</a>.</p>
+    {% endif %}
+</div>
+
+<dialog id="asset-panel" class="panel" data-autoopen="{{ '1' if panel_open else '0' }}"{{ ' open' if panel_open else '' }}>
+    <div class="panel__head">
+        <h2 class="panel__title">{{ edit.ticker if panel_mode == 'edit' else 'Новый актив' }}</h2>
+        <button class="panel__close" type="button" data-close aria-label="Закрыть">×</button>
+    </div>
+
+    <form class="panel__body form" method="post"
+          action="{{ url_for('catalog.asset_update', asset_id=edit.id) if panel_mode == 'edit' else url_for('catalog.asset_add') }}">
+        {% include "partials/flashes.html" %}
+
+        <label class="field">
+            <span class="field__label">Тикер</span>
+            <input class="input" type="text" name="ticker" required maxlength="20"
+                   value="{{ edit.ticker if panel_mode == 'edit' else '' }}" placeholder="SBER" autofocus>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Название</span>
+            <input class="input" type="text" name="name" required maxlength="100"
+                   value="{{ edit.name if panel_mode == 'edit' else '' }}" placeholder="Сбербанк">
+        </label>
+
+        <label class="field">
+            <span class="field__label">Тип</span>
+            <select class="input" name="type" required>
+                {% for asset_type in types %}
+                <option value="{{ asset_type }}"
+                        {{ 'selected' if panel_mode == 'edit' and edit.type == asset_type }}>{{ asset_type }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Валюта</span>
+            <input class="input" type="text" name="currency" required maxlength="3" minlength="3"
+                   value="{{ edit.currency if panel_mode == 'edit' else 'USD' }}" placeholder="USD">
+        </label>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit">Сохранить</button>
+            <button class="btn btn--ghost" type="button" data-close>Отмена</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}

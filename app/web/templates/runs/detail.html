@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Прогон №{{ run.run_id }} — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('runs.list') }}">Прогоны</a>
+    <span aria-hidden="true">/</span>
+    <span>№{{ run.run_id }}</span>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1>Прогон №{{ run.run_id }}</h1>
+        <p class="chips">
+            <span class="badge">{{ run.strategy }}</span>
+            <span class="badge">{{ run.ticker }}</span>
+            <span class="badge badge--muted">{{ run.login }}</span>
+            <span class="muted">{{ run.start_date|when('%d.%m.%Y') }} — {{ run.end_date|when('%d.%m.%Y') }}</span>
+        </p>
+    </div>
+    {% if can_data %}
+    <a class="btn btn--primary" href="{{ url_for('runs.new') }}">Ещё прогон</a>
+    {% endif %}
+</div>
+
+<div class="tiles tiles--metrics">
+    <div class="tile">
+        <span class="tile__label" title="изменение капитала за прогон">Прибыль</span>
+        <span class="tile__value {{ 'up' if (metrics.equity_change or 0) >= 0 else 'down' }}">
+            {{ metrics.equity_change|signed }}
+        </span>
+    </div>
+    <div class="tile">
+        <span class="tile__label" title="максимальная просадка за прогон">Просадка</span>
+        <span class="tile__value">{{ metrics.max_drawdown|money }} %</span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Сделок</span>
+        <span class="tile__value">{{ metrics.trades }}</span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Оборот</span>
+        <span class="tile__value">{{ metrics.turnover|money }}</span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Стартовый капитал</span>
+        <span class="tile__value">{{ run.initial_cash|money(0) }} <span class="tile__unit">{{ currency }}</span></span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Конечный капитал</span>
+        <span class="tile__value">{{ run.final_equity|money }} <span class="tile__unit">{{ currency }}</span></span>
+    </div>
+</div>
+
+<div class="card card--chart">
+    <h2>Цена и сделки</h2>
+    {% if price_png %}
+    <img class="chart" src="data:image/png;base64,{{ price_png }}"
+         alt="График цены {{ run.ticker }} и точек покупки и продажи прогона №{{ run.run_id }}">
+    {% else %}
+    <p class="empty">Котировок по активу {{ run.ticker }} в базе нет — график построить не из чего.</p>
+    {% endif %}
+</div>
+
+<div class="card card--chart">
+    <h2>Кривая капитала</h2>
+    {% if equity_png %}
+    <img class="chart" src="data:image/png;base64,{{ equity_png }}"
+         alt="Кривая капитала прогона №{{ run.run_id }} и линия стартового капитала">
+    {% else %}
+    <p class="empty">Точек кривой капитала у этого прогона нет.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Сделки прогона</h2>
+
+    {% if total_trades %}
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="visually-hidden">Сделки прогона №{{ run.run_id }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Время</th>
+                    <th scope="col">Сторона</th>
+                    <th scope="col" class="num">Количество</th>
+                    <th scope="col" class="num">Цена</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trade in trades_page %}
+                <tr>
+                    <th scope="row" class="num">{{ first_row + loop.index0 }}</th>
+                    <td class="nowrap">{{ trade[0]|when }}</td>
+                    <td>
+                        <span class="badge {{ 'badge--buy' if trade[1] == 'BUY' else 'badge--sell' }}">
+                            {{ 'Покупка' if trade[1] == 'BUY' else 'Продажа' }}
+                        </span>
+                    </td>
+                    <td class="num">{{ trade[2]|qty }}</td>
+                    <td class="num">{{ trade[3]|money }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pager">
+        {% if page > 1 %}
+        <a class="btn btn--sm" href="{{ url_for('runs.detail', run_id=run.run_id, page=page-1) }}">← Назад</a>
+        {% else %}
+        <span class="btn btn--sm is-disabled">← Назад</span>
+        {% endif %}
+
+        <span class="pager__info">
+            {{ first_row }}–{{ last_row }} из {{ total_trades }}{% if pages > 1 %}, страница {{ page }} из {{ pages }}{% endif %}
+        </span>
+
+        {% if page < pages %}
+        <a class="btn btn--sm" href="{{ url_for('runs.detail', run_id=run.run_id, page=page+1) }}">Вперёд →</a>
+        {% else %}
+        <span class="btn btn--sm is-disabled">Вперёд →</span>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="empty">Сделок нет: стратегия не дала сигналов на этом активе.</p>
+    {% endif %}
+</div>
+
+<p><a class="btn btn--ghost" href="{{ url_for('runs.list') }}">← Все прогоны</a></p>
+{% endblock %}

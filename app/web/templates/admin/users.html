@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Пользователи — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Пользователи</h1>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="visually-hidden">Пользователи и их роли</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Логин</th>
+                    <th scope="col">Роль</th>
+                    <th scope="col" class="num">Прогонов</th>
+                    <th scope="col">Последний прогон</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user_id, login_name, role, runs_count, last_run in rows %}
+                <tr data-href="{{ url_for('admin.users', edit=user_id) }}">
+                    <th scope="row">
+                        <a href="{{ url_for('admin.users', edit=user_id) }}">{{ login_name }}</a>
+                    </th>
+                    <td><span class="badge badge--role">{{ role }}</span></td>
+                    <td class="num">{{ runs_count }}</td>
+                    <td class="nowrap">{{ last_run|when }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="is-new">
+                    <td colspan="4"><a href="{{ url_for('admin.users', new=1) }}">+ New</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<dialog id="user-panel" class="panel" data-autoopen="{{ '1' if panel_open else '0' }}"{{ ' open' if panel_open else '' }}>
+    <div class="panel__head">
+        <h2 class="panel__title">{{ edit_user[1] if panel_mode == 'edit' else 'Новый пользователь' }}</h2>
+        <button class="panel__close" type="button" data-close aria-label="Закрыть">×</button>
+    </div>
+
+    {% if panel_mode == 'edit' %}
+    <form class="panel__body form" method="post"
+          action="{{ url_for('admin.user_role', user_id=edit_user[0]) }}">
+        {% include "partials/flashes.html" %}
+
+        <label class="field">
+            <span class="field__label">Логин</span>
+            <input class="input" type="text" value="{{ edit_user[1] }}" readonly>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Роль</span>
+            <select class="input" name="role" required autofocus>
+                {% for role_name in roles %}
+                <option value="{{ role_name }}" {{ 'selected' if role_name == edit_user[2] }}>{{ role_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Прогонов</span>
+            <input class="input" type="text" value="{{ edit_user[3] }}" readonly>
+        </label>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit">Сохранить</button>
+            <button class="btn btn--ghost" type="button" data-close>Отмена</button>
+        </div>
+    </form>
+    {% else %}
+    <form class="panel__body form" method="post" action="{{ url_for('admin.user_add') }}">
+        {% include "partials/flashes.html" %}
+
+        <label class="field">
+            <span class="field__label">Логин</span>
+            <input class="input" type="text" name="login" required maxlength="50" placeholder="new_user" autofocus>
+        </label>
+
+        <label class="field">
+            <span class="field__label">Пароль</span>
+            <input class="input" type="password" name="password" required minlength="3"
+                   autocomplete="new-password">
+        </label>
+
+        <label class="field">
+            <span class="field__label">Роль</span>
+            <select class="input" name="role" required>
+                {% for role_name in roles %}
+                <option value="{{ role_name }}">{{ role_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="field">
+            <span class="field__label">E-mail</span>
+            <input class="input" type="email" name="email" maxlength="120" placeholder="user@example.com">
+        </label>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit">Сохранить</button>
+            <button class="btn btn--ghost" type="button" data-close>Отмена</button>
+        </div>
+    </form>
+    {% endif %}
+</dialog>
+{% endblock %}

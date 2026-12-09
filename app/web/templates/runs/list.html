@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Прогоны — Лаборатория трейдера{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Прогоны</h1>
+    </div>
+    {% if can_data %}
+    <a class="btn btn--primary" href="{{ url_for('runs.new') }}">Новый бэктест</a>
+    {% endif %}
+</div>
+
+<div class="tiles">
+    <div class="tile">
+        <span class="tile__label">Прогонов найдено</span>
+        <span class="tile__value">{{ total }}</span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Стратегий в справочнике</span>
+        <span class="tile__value">{{ strategies_count }}</span>
+    </div>
+    <div class="tile">
+        <span class="tile__label">Активов</span>
+        <span class="tile__value">{{ assets_count }}</span>
+    </div>
+</div>
+
+<div class="card">
+    <form class="toolbar" method="get" action="{{ url_for('runs.list') }}">
+        <label class="field field--inline">
+            <span class="field__label">Поиск по логину, стратегии или тикеру</span>
+            <input class="input" type="search" name="search" value="{{ search }}"
+                   placeholder="например SBER или RSI" minlength="2" maxlength="60">
+        </label>
+        <button class="btn btn--primary" type="submit">Найти</button>
+        {% if search %}
+        <a class="btn btn--ghost" href="{{ url_for('runs.list') }}">Сбросить</a>
+        {% endif %}
+    </form>
+
+    {% if runs %}
+    <div class="table-wrap">
+        <table class="table table--runs">
+            <caption class="visually-hidden">Список прогонов бэктеста</caption>
+            <thead>
+                <tr>
+                    <th scope="col">№</th>
+                    <th scope="col">Пользователь</th>
+                    <th scope="col">Стратегия</th>
+                    <th scope="col">Актив</th>
+                    <th scope="col">Период</th>
+                    <th scope="col" class="num">Капитал</th>
+                    <th scope="col" class="num">Сделок</th>
+                    <th scope="col" class="num">Итог</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr>
+                    <th scope="row" class="num">{{ run.run_id }}</th>
+                    <td>{{ run.login }}</td>
+                    <td>{{ run.strategy }}</td>
+                    <td><span class="badge">{{ run.ticker }}</span></td>
+                    <td class="nowrap">{{ run.start_date|when('%d.%m.%Y') }} — {{ run.end_date|when('%d.%m.%Y') }}</td>
+                    <td class="num">{{ run.initial_cash|money(0) }} <span class="tile__unit">{{ run.currency }}</span></td>
+                    <td class="num">{{ run.trades }}</td>
+                    <td class="num {{ 'up' if (run.equity_change or 0) >= 0 else 'down' }}">
+                        {{ run.equity_change|signed }}
+                    </td>
+                    <td class="num">
+                        <a class="btn btn--sm" href="{{ url_for('runs.detail', run_id=run.run_id) }}">Открыть</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="Страницы списка прогонов">
+        {% if page > 1 %}
+        <a class="btn btn--sm" href="{{ url_for('runs.list', page=page-1, search=search) }}">← Назад</a>
+        {% else %}
+        <span class="btn btn--sm is-disabled">← Назад</span>
+        {% endif %}
+
+        <span class="pager__info">страница {{ page }} из {{ pages }}</span>
+
+        {% if page < pages %}
+        <a class="btn btn--sm" href="{{ url_for('runs.list', page=page+1, search=search) }}">Вперёд →</a>
+        {% else %}
+        <span class="btn btn--sm is-disabled">Вперёд →</span>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <p class="empty">
+        {% if search %}
+        По запросу «{{ search }}» ничего не найдено.
+        <a href="{{ url_for('runs.list') }}">Показать все прогоны</a>
+        {% else %}
+        Прогонов пока нет.
+        {% if can_data %}<a href="{{ url_for('runs.new') }}">Запустить первый бэктест</a>.{% endif %}
+        {% endif %}
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Ошибка базы данных{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>База данных не ответила</h1>
+    <p class="muted">Запрос не выполнен. Обычные причины: контейнер с PostgreSQL не запущен,
+        неверные логин, пароль или имя базы, либо в запросе нарушено ограничение.</p>
+    <pre class="error-box">{{ message }}</pre>
+    <p><a class="btn btn--primary" href="{{ url_for('runs.list') }}">К списку прогонов</a></p>
+</section>
+{% endblock %}

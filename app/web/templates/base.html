@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Лаборатория трейдера: бэктестинг торговых стратегий на PostgreSQL">
+    <title>{% block title %}Лаборатория трейдера{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{% if user %}
+<header class="topbar">
+    <div class="wrap topbar__inner">
+        <a class="brand" href="{{ url_for('runs.list') }}">
+            <span class="brand__mark" aria-hidden="true">▲</span>
+            <span class="brand__text">Лаборатория трейдера</span>
+        </a>
+
+        <nav class="nav" aria-label="Основная навигация">
+            <a href="{{ url_for('runs.list') }}"
+               class="{{ 'is-active' if request.endpoint in ('runs.list', 'runs.detail') }}">Прогоны</a>
+            {% if can_data %}
+            <a href="{{ url_for('runs.new') }}"
+               class="{{ 'is-active' if request.endpoint == 'runs.new' }}">Бэктест</a>
+            <a href="{{ url_for('data.index') }}"
+               class="{{ 'is-active' if request.endpoint == 'data.index' }}">Данные</a>
+            {% endif %}
+            {% if can_catalog %}
+            <a href="{{ url_for('catalog.strategies') }}"
+               class="{{ 'is-active' if request.endpoint and request.endpoint.startswith('catalog.strategy') }}">Стратегии</a>
+            <a href="{{ url_for('catalog.assets') }}"
+               class="{{ 'is-active' if request.endpoint and request.endpoint.startswith('catalog.asset') }}">Активы</a>
+            {% endif %}
+            {% if is_admin %}
+            <a href="{{ url_for('admin.users') }}"
+               class="{{ 'is-active' if request.endpoint == 'admin.users' }}">Пользователи</a>
+            <a href="{{ url_for('admin.journal') }}"
+               class="{{ 'is-active' if request.endpoint == 'admin.journal' }}">Журнал</a>
+            {% endif %}
+        </nav>
+
+        <div class="userbox">
+            <span class="userbox__login">{{ user.login }}</span>
+            <span class="badge badge--role">{{ user.role }}</span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <button class="btn btn--ghost btn--sm" type="submit">Выйти</button>
+            </form>
+        </div>
+    </div>
+</header>
+{% endif %}
+
+<main class="wrap main">
+    {% if not panel_open %}
+    {% include "partials/flashes.html" %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <div class="wrap footer__inner">
+        <span>Лаборатория трейдера</span>
+        <span class="footer__muted">
+</span>
+    </div>
+</footer>
+
+<script>
+    // панель справа: нативный <dialog>, Esc и затемнение — от браузера
+    document.querySelectorAll("dialog.panel").forEach(function (panel) {
+        var openPanel = function () {
+            if (panel.open) { panel.close(); }                 // сервер мог открыть панель заранее
+            if (typeof panel.showModal === "function") { panel.showModal(); }
+            else { panel.setAttribute("open", ""); }
+        };
+        document.querySelectorAll('[data-open="' + panel.id + '"]').forEach(function (button) {
+            button.addEventListener("click", function (event) {
+                event.preventDefault();
+                openPanel();
+            });
+        });
+        panel.querySelectorAll("[data-close]").forEach(function (button) {
+            button.addEventListener("click", function () { panel.close(); });
+        });
+        panel.addEventListener("click", function (event) {
+            if (event.target === panel) { panel.close(); }
+        });
+        if (panel.dataset.autoopen === "1") { openPanel(); }
+    });
+
+    // клик по строке таблицы открывает редактирование
+    document.querySelectorAll("tr[data-href]").forEach(function (row) {
+        row.addEventListener("click", function (event) {
+            if (event.target.closest("a, button, form, input, select")) { return; }
+            window.location.href = row.dataset.href;
+        });
+    });
+</script>
+
+</body>
+</html>

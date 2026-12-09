@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>404 — страница не найдена</h1>
+    <p class="muted">Такого адреса в приложении нет. Возможно, прогон удалён или ссылка устарела.</p>
+    <p><a class="btn btn--primary" href="{{ url_for('runs.list') }}">К списку прогонов</a></p>
+</section>
+{% endblock %}
